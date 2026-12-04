@@ -1,0 +1,6 @@
+bin/
+obj/
+.vs/
+*.user
+# Arbeitsnotizen aus der Analyse der Original-Programme
+c1.txt

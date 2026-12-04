@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/extern/">
+    <Project Path="../MLsrv/dotnet/src/MLsrv/MLsrv.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/BeoIpcML/BeoIpcML.csproj" />
+    <Project Path="src/BeoPort.Setup/BeoPort.Setup.csproj" />
+  </Folder>
+  <Folder Name="/test/">
+    <Project Path="test/BeoIpcML.Tests/BeoIpcML.Tests.csproj" />
+  </Folder>
+</Solution>
