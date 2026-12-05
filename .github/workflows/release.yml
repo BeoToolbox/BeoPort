@@ -31,7 +31,7 @@ jobs:
           dotnet-version: 11.0.x
 
       - name: Test
-        run: dotnet test BeoPortNet.slnx -c Release
+        run: dotnet test test/BeoIpcML.Tests/BeoIpcML.Tests.csproj -c Release   # not the .slnx: it lists the MLsrv project, which is not here
 
       # One zip per processor: the .exe starters are processor specific, the rest is the same.
       - name: Publish and package BeoPort.Setup
