@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Microsoft.Win32;
 using MLsrv;
+using MLsrvControl;
 
 namespace BeoIpcML;
 
@@ -61,22 +62,25 @@ public static class Beoutils
 
 /// <summary>
 /// Rebuild-specific: in the original, IPC participants and MLsrv run in the same thread. In the rebuild MLsrv has its own
-/// thread (TMLserverAdmin.Post); <see cref="Invoke"/> executes an action there and waits, so that the order
+/// thread (TMLserverControl.Post); <see cref="Invoke"/> executes an action there and waits, so that the order
 /// of the calls stays as in the original. Only call from the message loop thread.
 /// </summary>
 public static class AdminThread
 {
+    /// <summary>The control that owns the box thread; set by Program before the participants are created.</summary>
+    public static TMLserverControl? Control { get; set; }
+
     public static void Invoke(this TMLserverAdmin admin, Action action)
     {
         // Before the box thread starts, or in the box thread itself, execute directly (otherwise deadlock).
-        if (!admin.InvokeRequired)
+        if (Control is null || !Control.InvokeRequired)
         {
             action();
             return;
         }
         Exception? error = null;
         using var done = new ManualResetEventSlim();
-        admin.Post(() =>
+        Control.Post(() =>
         {
             try
             {

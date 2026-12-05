@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using BeoIpcML;
 using MLsrv;
+using MLsrvControl;
 
 // Runs without a window (BeoPlayer starts it); "/console" opens a console window for development.
 if (args.Contains("/console", StringComparer.OrdinalIgnoreCase))
@@ -59,7 +60,6 @@ foreach (var master in (TPCMLmaster?[])[admin.PCsources.AudioMaster, admin.PCsou
 admin.PostOffice.USBproxy.Telegram += (direction, bytes) => Console.WriteLine($"{DateTime.Now:HH:mm:ss.fff} Box {direction} {Convert.ToHexString(bytes)}");
 admin.OnDebug += (_, text) => Console.WriteLine(text);
 admin.PostOffice.OnWarning += (_, code, text) => Console.WriteLine($"WARNING {code}: {text}");
-admin.OnThreadException += ex => Console.WriteLine($"Fehler im Thread der Box: {ex.Message}");
 // prAdminStarted 0x42160f0 / prAdminStopped 0x42161fc: "POSTING!", then TSystem.Connected (0x4204e50, "DisplayTobler")
 // in the thread of the message loop (TSystem is only created further below).
 Action? connected = null;
@@ -84,7 +84,10 @@ admin.PostOffice.OnChange += _ =>
         }
     }
 };
-admin.StartThread();
+// Box thread (replaces the message loop of the original for MLsrv): TMLserverControl drives timers and box.
+using var control = new TMLserverControl(admin);
+control.ThreadException += ex => Console.WriteLine($"Fehler im Thread der Box: {ex.Message}");
+AdminThread.Control = control;
 
 // TMasterLinkForm.FormCreate (0x4214d2e ff.): open database "BeoLinkPC"; on success register the programs of the
 // participants "Video" and "SystemConfig" (only if the EXE is next to this program).
@@ -117,7 +120,7 @@ window.OnForeignMessage = (message, wParam) =>
     }
     nint? adminResult = null, postOfficeResult = null;
     using var done = new ManualResetEventSlim();
-    admin.Post(() =>
+    control.Post(() =>
     {
         try
         {
@@ -201,7 +204,7 @@ connected = () => window.Post(system.Connected);
 
 // FormCreate step 8: start the admin only after all participants; if that fails, the program exits.
 Console.WriteLine("Now starting DeviceAdmin");
-admin.Post(() =>
+control.Post(() =>
 {
     try
     {
@@ -227,7 +230,7 @@ window.Run();
 using var stopped = new ManualResetEventSlim();
 admin.OnStopped += _ => stopped.Set();
 var wasRunning = false;
-admin.Post(() =>
+control.Post(() =>
 {
     wasRunning = admin.RunState == TMLserverAdmin.cAdminRunning;
     if (wasRunning)
