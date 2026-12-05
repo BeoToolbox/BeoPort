@@ -21,7 +21,7 @@
   <ItemGroup Condition="!Exists('$(MLsrvProject)')">
     <Reference Include="MLsrv" HintPath="$(MLsrvLibs)MLsrv.dll" />
     <!-- Eine lose DLL bringt ihre Abhängigkeiten nicht mit; Version wie in MLsrv.csproj. -->
-    <PackageReference Include="LibUsbDotNet" Version="2.2.29" />
+    <PackageReference Include="LibUsbDotNet" Version="2.2.75" />
   </ItemGroup>
 
   <!-- Nach jedem Bauen mit Quelltext die frische DLL nach libs kopieren, damit sie mit eingecheckt wird. -->
