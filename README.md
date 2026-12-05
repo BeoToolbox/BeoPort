@@ -1,6 +1,6 @@
-# BeoPort.NET
+# BeoPort
 
-BeoPort.NET is a rebuild of `BeoIpcML.exe`, the program in the original Bang & Olufsen **BeoPort** software that connects the B&O PC applications (BeoPlayer and others) to the BeoPort box and the Masterlink system. It comes with a setup that installs your own copy of the original software together with the rebuild. With it, the original B&O software works again on current Windows, including Windows on ARM.
+This project is a rebuild of `BeoIpcML.exe`, the program in the original Bang & Olufsen **BeoPort** software that connects the B&O PC applications (BeoPlayer and others) to the BeoPort box and the Masterlink system. It comes with a setup that installs your own copy of the original software together with the rebuild. With it, the original B&O software works again on current Windows, including Windows on ARM.
 
 > **The original B&O software is not part of this project.** This repository and its setup contain no B&O files. You need your own copy of the original installer (`beoport.exe`).
 
