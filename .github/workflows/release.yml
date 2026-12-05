@@ -1,0 +1,62 @@
+# Builds the setup with the rebuilt BeoIpcML.exe (Windows only) and attaches it to a GitHub release.
+# Runs when a tag v* is pushed (for example v1.0.0), or by hand ("Run workflow") with an existing tag.
+# MLsrv comes from the checked-in libs/MLsrv/MLsrv.dll. The zip contains no B&O files.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to build and attach to
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  TAG: ${{ github.event.inputs.tag || github.ref_name }}
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Test
+        run: dotnet test BeoPortNet.slnx -c Release
+
+      # One zip per processor: the .exe starters are processor specific, the rest is the same.
+      - name: Publish and package BeoPort.Setup
+        shell: pwsh
+        run: |
+          foreach ($rid in "win-x64", "win-arm64") {
+            dotnet publish src/BeoPort.Setup/BeoPort.Setup.csproj -c Release -r $rid --self-contained false -o out/$rid
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+            Remove-Item out/$rid/*.pdb -ErrorAction SilentlyContinue
+            Compress-Archive -Path out/$rid/* -DestinationPath BeoPort.Setup-$rid.zip
+          }
+
+      - name: Create or update the release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          @'
+          `BeoPort.Setup-win-x64.zip` and `BeoPort.Setup-win-arm64.zip` contain the setup wizard and the rebuilt `BeoIpcML.exe` with `MLsrv.dll`. Windows only; take the zip for your processor. It needs the .NET 11 Desktop Runtime.
+
+          Unpack it and start `BeoPort.Setup.exe`. You need your own copy of the original B&O installer (`beoport.exe`); this download contains no B&O files.
+
+          For macOS and Linux see [MLsrv](https://github.com/BeoToolbox/MLsrv) and [BeoControl](https://github.com/BeoToolbox/BeoControl).
+          '@ | Set-Content notes.md
+          gh release view $env:TAG --repo $env:GITHUB_REPOSITORY *> $null
+          if ($LASTEXITCODE -ne 0) { gh release create $env:TAG --repo $env:GITHUB_REPOSITORY --title $env:TAG --notes-file notes.md }
+          gh release edit $env:TAG --repo $env:GITHUB_REPOSITORY --notes-file notes.md
+          gh release upload $env:TAG BeoPort.Setup-win-x64.zip BeoPort.Setup-win-arm64.zip --repo $env:GITHUB_REPOSITORY --clobber

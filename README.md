@@ -44,6 +44,15 @@ Then start BeoPlayer as usual. It starts the rebuilt `BeoIpcML.exe`, and from th
 
 Only one program can have the box open at a time. While BeoPlayer is running, BeoControl or `BeoPort.Cli` cannot connect, and the other way round.
 
+## macOS and Linux
+
+The original B&O software exists for Windows only, so this project is Windows only as well. On macOS and Linux, use the sister projects instead. They talk to the box directly and need no B&O software:
+
+- [BeoControl](https://github.com/BeoToolbox/BeoControl): a controller with a user interface for B&O systems; it drives the BeoPort box through MLsrv.
+- [MLsrv](https://github.com/BeoToolbox/MLsrv): the device layer as a library (.NET and native), with the command line program `BeoPort.Cli`. Its releases contain ready-to-run builds for Windows, Linux and macOS.
+
+MLsrv has so far been tested with the box on Windows on ARM only; Linux and macOS are expected to work through libusb.
+
 ## Settings
 
 The original's settings stay in the registry under `HKCU\Software\Bang & Olufsen\BeoLink PC`. The rebuild adds one setting of its own, `CompatibilityMode`, in `%APPDATA%\Bang & Olufsen\BeoPort\beoport.config.json`:
