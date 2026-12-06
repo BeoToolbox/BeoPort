@@ -33,7 +33,7 @@ The rebuild follows the original binary: it uses the same order of steps, the sa
 
 1. **Choose your `beoport.exe`.** The setup unpacks the B&O files from it; the InstallShield cabinet is read directly, and the original setup program is not run.
 2. **Install** to `C:\Program Files (x86)\Bang & Olufsen\BeoPort` (changeable). Programs, guide and resources go into the same folders as with the original setup.
-3. **Replace `BeoIpcML.exe`** with the rebuild and add `MLsrv.dll` and `LibUsbDotNet`. The original is kept as `BeoIpcML.exe.original`.
+3. **Replace `BeoIpcML.exe`** with the rebuild and add `mlsrv.dll` and `mlsrvcontrol.dll`. The original is kept as `BeoIpcML.exe.original`.
 4. **Write the registry values** in `HKCU\Software\Bang & Olufsen` that no original program creates itself:
    - `BeoReg\UniqueKey`: the machine fingerprint the original registration stores. Without it, BeoPlayer shows the registration dialog at every start.
    - `BeoPlayer\Web\ShowHistory`.
@@ -43,14 +43,14 @@ The rebuild follows the original binary: it uses the same order of steps, the sa
 
 Then start BeoPlayer as usual. It starts the rebuilt `BeoIpcML.exe`, and from then on the original software runs with the box.
 
-Only one program can have the box open at a time. While BeoPlayer is running, BeoControl or `BeoPort.Cli` cannot connect, and the other way round.
+Only one program can have the box open at a time. While BeoPlayer is running, BeoControl or `beoport-cli` cannot connect, and the other way round.
 
 ## macOS and Linux
 
 The original B&O software exists for Windows only, so this project is Windows only as well. On macOS and Linux, use the sister projects instead. They talk to the box directly and need no B&O software:
 
 - [BeoControl](https://github.com/BeoToolbox/BeoControl): a controller with a user interface for B&O systems; it drives the BeoPort box through MLsrv.
-- [MLsrv](https://github.com/BeoToolbox/MLsrv): the device layer as a library (.NET and native), with the command line program `BeoPort.Cli`. Its releases contain ready-to-run builds for Windows, Linux and macOS.
+- [MLsrv](https://github.com/BeoToolbox/MLsrv): the device layer as a library (.NET and C++), with the command line program `beoport-cli`. Its releases contain ready-to-run builds for Windows, Linux and macOS.
 
 MLsrv has so far been tested with the box on Windows on ARM only; Linux and macOS are expected to work through libusb.
 
@@ -66,23 +66,21 @@ The original's settings stay in the registry under `HKCU\Software\Bang & Olufsen
 ## Repository layout
 
 ```
-BeoPortNet.slnx
-src/BeoIpcML/          rebuilt BeoIpcML.exe (net11.0-windows)
-src/BeoPort.Setup/     setup wizard (WinForms)
+CMakeLists.txt
+src/BeoIpcML/          rebuilt BeoIpcML.exe (C++20, Win32)
+src/BeoPort.Setup/     setup wizard (Win32)
 test/BeoIpcML.Tests/   unit tests
-libs/MLsrv/            checked-in MLsrv.dll, used when the MLsrv source is not next to this repository
 ```
 
 ## Build
 
-You need the .NET 11 SDK on Windows.
+You need Visual Studio with the C++ tools (MSVC, CMake, Ninja) on Windows, and the [MLsrv](https://github.com/BeoToolbox/MLsrv) repository next to this one (`../MLsrv`); its C++ port is built from source. Run this in a Visual Studio developer prompt:
 
 ```bash
-dotnet build BeoPortNet.slnx
-dotnet test  BeoPortNet.slnx
+cmake -S . -B out/build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build out/build
+out/build/BeoIpcML_tests.exe
 ```
-
-If the [MLsrv](https://github.com/BeoToolbox/MLsrv) repository sits next to this one (`../MLsrv`), it is built from source, and the fresh DLL is copied to `libs/MLsrv`. Otherwise the checked-in DLL is used.
 
 ## Status
 

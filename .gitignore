@@ -4,3 +4,4 @@ obj/
 *.user
 # Arbeitsnotizen aus der Analyse der Original-Programme
 c1.txt
+out/
