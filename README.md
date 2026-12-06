@@ -2,11 +2,13 @@
 
 This project is a rebuild of `BeoIpcML.exe`, the program in the original Bang & Olufsen **BeoPort** software that connects the B&O PC applications (BeoPlayer and others) to the BeoPort box and the Masterlink system. It comes with a setup that installs your own copy of the original software together with the rebuild. With it, the original B&O software works again on current Windows, including Windows on ARM.
 
+> **Note:** Contrary to the assumption this project started from, the original BeoPort software, including its driver `beopcusb.sys`, runs on Windows 11 on Intel/AMD PCs (x64). There, use the original; this rebuild is not needed. It only matters on Windows on ARM, and the project is not developed further.
+
 > **The original B&O software is not part of this project.** This repository and its setup contain no B&O files. You need your own copy of the original installer (`beoport.exe`).
 
 ## The problem with the original software
 
-The B&O applications never talk to the box themselves. They talk to `BeoIpcML.exe` through a shared database (BeoIpc). `BeoIpcML.exe` reaches the box through B&O's own kernel driver, `beopcusb.sys`, version 3.0.0.1 from 2002. That driver has no ARM64 build, and Windows cannot emulate kernel drivers. On Windows on ARM, BeoPlayer therefore starts but has no connection to the box. Whether the old driver still loads on current x64 Windows 11 has not been checked.
+The B&O applications never talk to the box themselves. They talk to `BeoIpcML.exe` through a shared database (BeoIpc). `BeoIpcML.exe` reaches the box through B&O's own kernel driver, `beopcusb.sys`, version 3.0.0.1 from 2002. That driver has no ARM64 build, and Windows cannot emulate kernel drivers. On Windows on ARM, BeoPlayer therefore starts but has no connection to the box. On Windows 11 x64 the old driver still loads, and the original software works with the box.
 
 ## The solution
 
@@ -84,7 +86,7 @@ out/build/BeoIpcML_tests.exe
 
 ## Status
 
-Work in progress. Verified with the box on Windows on ARM: BeoPlayer starts without the registration dialog, and choosing RADIO switches the master and the box on. Not every function of the original has been rebuilt or tested yet.
+Not developed further, because the original runs on Windows 11 x64 (see the note at the top). Verified with the box on Windows on ARM: BeoPlayer starts without the registration dialog, and choosing RADIO switches the master and the box on. Not every function of the original has been rebuilt or tested yet.
 
 ## Disclaimer
 
