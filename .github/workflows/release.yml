@@ -19,13 +19,12 @@ env:
   TAG: ${{ github.event.inputs.tag || github.ref_name }}
 
 jobs:
-  # One zip per processor.
+  # Windows on ARM only: on x64 the original software runs with its own driver.
   build:
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { rid: win-x64,   os: windows-latest, arch: x64 }
           - { rid: win-arm64, os: windows-11-arm, arch: arm64 }
     runs-on: ${{ matrix.os }}
     steps:
@@ -77,7 +76,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cat > notes.md <<'EOF'
-          `BeoPort.Setup-win-x64.zip` and `BeoPort.Setup-win-arm64.zip` contain the setup wizard and the rebuilt `BeoIpcML.exe` with `mlsrv.dll` and `mlsrvcontrol.dll`. Windows only; take the zip for your processor. Nothing else needs to be installed.
+          `BeoPort.Setup-win-arm64.zip` contains the setup wizard and the rebuilt `BeoIpcML.exe` with `mlsrv.dll` and `mlsrvcontrol.dll`. Windows on ARM only; on Windows x64 the original B&O software runs as it is. Nothing else needs to be installed.
 
           Unpack it and start `BeoPort.Setup.exe`. You need your own copy of the original B&O installer (`beoport.exe`); this download contains no B&O files.
 

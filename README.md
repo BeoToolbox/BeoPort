@@ -1,6 +1,6 @@
 # BeoPort
 
-This project is a rebuild of `BeoIpcML.exe`, the program in the original Bang & Olufsen **BeoPort** software that connects the B&O PC applications (BeoPlayer and others) to the BeoPort box and the Masterlink system. It comes with a setup that installs your own copy of the original software together with the rebuild. With it, the original B&O software works again on current Windows, including Windows on ARM.
+This project is a rebuild of `BeoIpcML.exe`, the program in the original Bang & Olufsen **BeoPort** software that connects the B&O PC applications (BeoPlayer and others) to the BeoPort box and the Masterlink system. It comes with a setup that installs your own copy of the original software together with the rebuild. With it, the original B&O software works on Windows on ARM.
 
 > **Note:** Contrary to the assumption this project started from, the original BeoPort software, including its driver `beopcusb.sys`, runs on Windows 11 on Intel/AMD PCs (x64). There, use the original; this rebuild is not needed. It only matters on Windows on ARM, and the project is not developed further.
 
@@ -76,7 +76,7 @@ test/BeoIpcML.Tests/   unit tests
 
 ## Build
 
-You need Visual Studio with the C++ tools (MSVC, CMake, Ninja) on Windows, and the [MLsrv](https://github.com/BeoToolbox/MLsrv) repository next to this one (`../MLsrv`); its C++ port is built from source. Run this in a Visual Studio developer prompt:
+You need Visual Studio with the C++ tools (MSVC, CMake, Ninja) on Windows, and the [MLsrv](https://github.com/BeoToolbox/MLsrv) repository next to this one (`../MLsrv`); its C++ port is built from source. Run this in a Visual Studio developer prompt for ARM64:
 
 ```bash
 cmake -S . -B out/build -G Ninja -DCMAKE_BUILD_TYPE=Release

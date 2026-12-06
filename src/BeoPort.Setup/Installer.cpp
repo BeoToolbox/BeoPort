@@ -7,6 +7,7 @@
 
 #include <windows.h>
 #include <setupapi.h>
+#include <shlobj.h>
 
 #include <algorithm>
 #include <cstring>
@@ -58,13 +59,33 @@ void Copy(const std::wstring& from, const std::wstring& to)
         ThrowLastError();
 }
 
-// HKCU key in the 32-bit view (C#: RegistryKey.OpenBaseKey(CurrentUser, Registry32).CreateSubKey).
+// Runs the command line, waits for it and fails when the exit code is not 0.
+void RunProcess(std::wstring commandLine)
+{
+    STARTUPINFOW startup{};
+    startup.cb = sizeof startup;
+    PROCESS_INFORMATION process{};
+    if (!CreateProcessW(nullptr, commandLine.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &startup, &process))
+        ThrowLastError();
+    WaitForSingleObject(process.hProcess, INFINITE);
+    DWORD exitCode = 0;
+    const bool ok = GetExitCodeProcess(process.hProcess, &exitCode);
+    const auto error = GetLastError();
+    CloseHandle(process.hThread);
+    CloseHandle(process.hProcess);
+    if (!ok)
+        ThrowWin32(error);
+    if (exitCode != 0)
+        throw SetupError{commandLine + L": exit code " + std::to_wstring(exitCode)};
+}
+
+// Key in the 32-bit view, HKCU unless given (C#: RegistryKey.OpenBaseKey(CurrentUser, Registry32).CreateSubKey).
 class Key
 {
 public:
-    explicit Key(const std::wstring& path)
+    explicit Key(const std::wstring& path, HKEY root = HKEY_CURRENT_USER)
     {
-        const auto status = RegCreateKeyExW(HKEY_CURRENT_USER, path.c_str(), 0, nullptr, 0, KEY_READ | KEY_WRITE | KEY_WOW64_32KEY, nullptr, &key, nullptr);
+        const auto status = RegCreateKeyExW(root, path.c_str(), 0, nullptr, 0, KEY_READ | KEY_WRITE | KEY_WOW64_32KEY, nullptr, &key, nullptr);
         if (status != ERROR_SUCCESS)
             ThrowWin32(static_cast<DWORD>(status));
     }
@@ -87,6 +108,11 @@ public:
     void Set(const wchar_t* name, const std::wstring& value) const
     {
         Set(name, REG_SZ, value.c_str(), (value.size() + 1) * sizeof(wchar_t));
+    }
+
+    void Set(const wchar_t* name, DWORD value) const
+    {
+        Set(name, REG_DWORD, &value, sizeof value);
     }
 
 private:
@@ -184,8 +210,10 @@ Installer::Installer(std::wstring setupExe, std::wstring targetDir, bool install
 void Installer::Run()
 {
     CopyFiles();
+    RegisterComServers();
     ReplaceBeoIpcML();
     WriteRegistry();
+    CreateShortcut();
     if (!installDriver)
         return;
     InstallDriver();
@@ -225,6 +253,22 @@ void Installer::CopyFiles()
         count++;
     }
     log(std::to_wstring(count) + L" files installed to " + targetDir + L".");
+}
+
+// 32-bit COM servers: SysWOW64\regsvr32 /s for the DLLs, /RegServer for the local server EXE.
+void Installer::RegisterComServers()
+{
+    std::wstring system(MAX_PATH, L'\0');
+    const auto length = GetSystemWow64DirectoryW(system.data(), MAX_PATH);
+    if (length == 0)
+        ThrowLastError();
+    system.resize(length);
+    const auto target = std::filesystem::path(targetDir);
+    for (const auto* dll : ComDlls)
+        RunProcess(L"\"" + system + L"\\regsvr32.exe\" /s \"" + (target / dll).wstring() + L"\"");
+    for (const auto* exe : ComExes)
+        RunProcess(L"\"" + (target / exe).wstring() + L"\" /RegServer");
+    log(L"COM servers registered.");
 }
 
 // The original stays next to it as BeoIpcML.exe.original.
@@ -273,7 +317,98 @@ void Installer::WriteRegistry()
         key.Set(L"Application", ToUpperInvariant((std::filesystem::path(targetDir) / exe).wstring()));
         key.Set(L"Parameters", L"");
     }
-    log(L"Registry values written (UniqueKey, ShowHistory, N.Radio, SystemConfig, Video).");
+    // Values the original setup writes (recorded from an installation in a clean Windows Sandbox). HKCU only when
+    // missing, so that the user's settings stay; HKLM as the original writes it.
+    {
+        const Key key(std::wstring(Root) + L"BeoLink PC");
+        if (!key.Has(L"FlashStartAddress"))
+            key.Set(L"FlashStartAddress", DWORD{0x4000});
+    }
+    {
+        const Key key(std::wstring(Root) + L"BeoLink PC2");
+        if (!key.Has(L"Database"))
+            key.Set(L"Database", L"");
+        if (!key.Has(L"ToblerConfig"))
+        {
+            const uint8_t one = 1;
+            key.Set(L"ToblerConfig", REG_BINARY, &one, 1);
+        }
+    }
+    {
+        const Key key(std::wstring(Root) + L"BeoPlayer");
+        key.Set(L"GuideInstalled", DWORD{1});
+        key.Set(L"SP_Installed", DWORD{0});
+        // GetVersionEx of the 32-bit setup without a compatibility manifest: build 9200, version 6.2, no service pack.
+        key.Set(L"OS_BN_M_M_SP_M_M_CSDVersion", L"9200 6 2 0 0 ");
+    }
+    {
+        const Key key(std::wstring(Root) + L"BeoPlayer\\Behaviour");
+        if (!key.Has(L"BeoProductName"))
+            key.Set(L"BeoProductName", L"BeoMaster 5");
+        if (!key.Has(L"UseBeoPortalService"))
+            key.Set(L"UseBeoPortalService", DWORD{1});
+    }
+    {
+        const Key key(std::wstring(Root) + L"BeoReg");
+        if (!key.Has(L"Update"))
+            key.Set(L"Update", REG_BINARY, nullptr, 0);
+    }
+    for (const auto* extension : {L".aac", L".m4a", L".mp4"})
+    {
+        const Key key(std::wstring(L"Software\\Microsoft\\MediaPlayer\\Player\\Extensions\\") + extension);
+        if (!key.Has(L"Permissions"))
+            key.Set(L"Permissions", DWORD{0xF});
+        if (!key.Has(L"Runtime"))
+            key.Set(L"Runtime", DWORD{7});
+    }
+    const auto target = std::filesystem::path(targetDir);
+    {
+        const Key version(std::wstring(Root) + L"BeoPort\\5.04.00.0031", HKEY_LOCAL_MACHINE);
+        const Key key(std::wstring(Root) + L"UpdateNotification", HKEY_LOCAL_MACHINE);
+        key.Set(L"UpdateInfoFile", (target / L"Guide" / L"UpdateNotification").wstring());
+    }
+    {
+        const Key key(L"Software\\Microsoft\\Windows\\CurrentVersion\\Run", HKEY_LOCAL_MACHINE);
+        key.Set(L"Beoplayertray", (target / L"Beotray.exe").wstring());
+    }
+    log(L"Registry values written (UniqueKey, ShowHistory, N.Radio, SystemConfig, Video and those of the original setup).");
+}
+
+// Start menu: Bang & Olufsen\BeoPort for all users, to BeoPlayer.exe, as the original setup creates it.
+void Installer::CreateShortcut()
+{
+    PWSTR programs = nullptr;
+    const auto found = SHGetKnownFolderPath(FOLDERID_CommonPrograms, 0, nullptr, &programs);
+    if (FAILED(found))
+        ThrowWin32(static_cast<DWORD>(found));
+    const auto folder = std::filesystem::path(programs) / L"Bang & Olufsen";
+    CoTaskMemFree(programs);
+    std::error_code error;
+    std::filesystem::create_directories(folder, error);
+    if (error)
+        ThrowWin32(static_cast<DWORD>(error.value()));
+
+    const bool initialized = SUCCEEDED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED));
+    IShellLinkW* link = nullptr;
+    IPersistFile* file = nullptr;
+    auto result = CoCreateInstance(__uuidof(ShellLink), nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&link));
+    if (SUCCEEDED(result))
+    {
+        link->SetPath((std::filesystem::path(targetDir) / L"BeoPlayer.exe").c_str());
+        link->SetWorkingDirectory(targetDir.c_str());
+        result = link->QueryInterface(IID_PPV_ARGS(&file));
+    }
+    if (SUCCEEDED(result))
+        result = file->Save((folder / L"BeoPort.lnk").c_str(), TRUE);
+    if (file != nullptr)
+        file->Release();
+    if (link != nullptr)
+        link->Release();
+    if (initialized)
+        CoUninitialize();
+    if (FAILED(result))
+        ThrowWin32(static_cast<DWORD>(result));
+    log(L"Start menu shortcut created.");
 }
 
 } // namespace BeoPortSetup
