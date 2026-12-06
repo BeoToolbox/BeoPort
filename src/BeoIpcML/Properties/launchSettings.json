@@ -1,8 +1,0 @@
-{
-  "profiles": {
-    "BeoIpcML": {
-      "commandName": "Project",
-      "commandLineArgs": "/console"
-    }
-  }
-}
