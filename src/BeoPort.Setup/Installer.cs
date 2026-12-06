@@ -81,6 +81,15 @@ public sealed class Installer(string setupExe, string targetDir, bool installDri
             if (key.GetValue("ShowHistory") is null)
                 key.SetValue("ShowHistory", 0, RegistryValueKind.DWord);
         }
+        // N.RADIO: the original registration (BeoReg2, its server is gone) stored these two. The list server still
+        // answers; it accepts any UserId, "0" is our choice.
+        using (var key = hkcu.CreateSubKey(Root + @"BeoPlayer\N.Radio"))
+        {
+            if (key.GetValue("ServerURL") is null)
+                key.SetValue("ServerURL", "http://nradio.beoplayer.com/nradiodata.asp");
+            if (key.GetValue("UserId") is null)
+                key.SetValue("UserId", "0");
+        }
         // BeoIpc participants for the configuration dialog and video; the original BeoIpcML enters them only when the
         // EXE lies next to it. Path in upper case as the original writes it.
         foreach (var (client, exe) in new[] { ("SystemConfig", "BeoIpcConfig.exe"), ("Video", "BeoIpcVideo.exe") })
@@ -89,7 +98,7 @@ public sealed class Installer(string setupExe, string targetDir, bool installDri
             key.SetValue("Application", Path.Combine(targetDir, exe).ToUpperInvariant());
             key.SetValue("Parameters", "");
         }
-        log("Registry-Werte geschrieben (UniqueKey, ShowHistory, SystemConfig, Video).");
+        log("Registry-Werte geschrieben (UniqueKey, ShowHistory, N.Radio, SystemConfig, Video).");
     }
 
     // BeoReg1.dll 0x10001720: machine fingerprint that BeoRegister stores after a registration. While it is missing,

@@ -37,6 +37,7 @@ The rebuild follows the original binary: it uses the same order of steps, the sa
 4. **Write the registry values** in `HKCU\Software\Bang & Olufsen` that no original program creates itself:
    - `BeoReg\UniqueKey`: the machine fingerprint the original registration stores. Without it, BeoPlayer shows the registration dialog at every start.
    - `BeoPlayer\Web\ShowHistory`.
+   - `BeoPlayer\N.Radio\ServerURL` and `UserId`, so that N.RADIO loads its station list from the B&O server.
    - `BeoIpc\BeoLinkPC\SystemConfig` and `…\Video`, so that BeoPlayer can start BeoIpcConfig and BeoIpcVideo.
 5. **USB driver (optional, the box must be plugged in):** binds the box to the WinUSB driver that ships with Windows. It also sets the device interface GUID of the old B&O driver, so that BeoIpcConfig shows its Adjust and Advanced tabs. This applies to the USB port the box is plugged into; if you use another port later, run the setup again.
 
